@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.itheima.common.*;
+import com.itheima.dto.ArticleHomeDto;
 import com.itheima.dto.NewsDto;
 import com.itheima.dto.NewsPageReqDto;
 import com.itheima.entity.Material;
@@ -34,7 +35,9 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 public class NewsServiceImpl extends ServiceImpl<NewsMapper, News> implements NewsService {
-
+    @org.springframework.context.annotation.Lazy
+    @Autowired
+    private com.itheima.service.NewsFreeMarkerService newsFreeMarkerService;
     @Autowired
     private MaterialMapper materialMapper;
 
@@ -71,6 +74,8 @@ public class NewsServiceImpl extends ServiceImpl<NewsMapper, News> implements Ne
         List<String> materials = extractUrlInfo(dto.getContent());
         saveRelativeInfoForContent(materials, news.getId());
         saveRelativeInfoForCover(dto, news, materials);
+
+        newsFreeMarkerService.buildArticleToMinIO(news, news.getContent());
 
         return ResponseResult.okResult(AppHttpCodeEnum.SUCCESS);
     }
@@ -178,5 +183,37 @@ public class NewsServiceImpl extends ServiceImpl<NewsMapper, News> implements Ne
         responseResult.setData(page.getRecords());
 
         return responseResult;
+    }
+
+    @Override
+    public ResponseResult load(ArticleHomeDto dto) {
+        // 1. 检验参数
+        // 分页条数的校验
+        Integer size = dto.getSize();
+        if (size == null || size == 0) {
+            size = 10;
+        }
+        dto.setSize(size);
+
+        // 频道参数校验
+        if (StringUtils.isBlank(dto.getTag())) {
+            dto.setTag("__all__");
+        }
+
+        // 时间校验 (修复了教材中的乱码)
+        if (dto.getMaxBehotTime() == null) {
+            dto.setMaxBehotTime(new Date());
+        }
+        if (dto.getMinBehotTime() == null) {
+            dto.setMinBehotTime(new Date());
+        }
+
+        Short type = 1; // 1代表下拉加载更多 (类似老数据)
+
+        // 2. 查询
+        List<News> articleList = baseMapper.loadArticleList(dto, type);
+
+        // 3. 结果返回
+        return ResponseResult.okResult(articleList);
     }
 }
