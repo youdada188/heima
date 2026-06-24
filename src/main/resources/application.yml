@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    driver-class-name: org.sqlite.JDBC
+    # 这会在你项目的根目录下自动生成一个名叫 leadnews.db 的数据库文件
+    url: jdbc:sqlite:leadnews.db
+    # SQLite 不需要账号密码，直接留空即可
+    username: ""
+    password: ""
+  freemarker:
+    template-loader-path: classpath:/templates/
+
+  # 追加在 application.yml 末尾
+minio:
+  accessKey: minioadmin
+  secretKey: minioadmin
+  bucket: leadnews
+  endpoint: http://127.0.0.1:9000
+  readPath: http://127.0.0.1:9000
